@@ -1,0 +1,23 @@
+{
+  "name": { "zh": "倒计时", "en": "Countdown" },
+  "description": {
+    "zh": "记生日、纪念日、节日和考试，公历农历都行，还剩多少天一眼看到，到日子当天提醒你",
+    "en": "Birthdays, anniversaries, holidays and exams in solar or lunar dates, with the days left in sight and a reminder on the day"
+  },
+  "author": { "name": "豆包" },
+  "version": "1.2.2",
+  "api": "1.0",
+  "categories": ["reminder", "view"],
+  "icon": "icon.svg",
+  "screens": ["phone", "computer"],
+  "permissions": ["notify"],
+  "pages": [
+    {
+      "id": "countdown",
+      "title": { "zh": "倒计时", "en": "Countdown" },
+      "icon": "icon.svg",
+      "file": "index.html"
+    }
+  ],
+  "panels": [{ "id": "next", "at": "next", "file": "panel.html" }]
+}

@@ -1,0 +1,416 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  color: var(--nt-text);
+  background: var(--nt-surface-low);
+  font-family: var(--nt-font);
+  font-size: var(--nt-font-size);
+  line-height: var(--nt-line-height);
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+input {
+  font: inherit;
+  color: inherit;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: var(--nt-space) 12px calc(var(--nt-space) * 2);
+}
+
+/* 顶上的分类：所有、倒计时、正计时 */
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 2px 14px;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex: none;
+  border: 1px solid var(--nt-surface);
+  border-radius: 999px;
+  padding: 7px 16px;
+  background: var(--nt-surface);
+  color: var(--nt-text-variant);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.chip.on {
+  border-color: var(--nt-text);
+  color: var(--nt-text);
+  font-weight: 600;
+}
+
+/* 一条记录 */
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  border: 0;
+  border-radius: 22px;
+  padding: 18px 22px;
+  background: var(--nt-surface);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s, background 0.15s;
+}
+
+.card:active {
+  transform: scale(0.985);
+  background: var(--nt-surface-container);
+}
+
+.meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.title {
+  font-size: 16.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sub {
+  font-size: 13px;
+  color: var(--nt-text-variant);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.num {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.num .tag {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--nt-text-variant);
+  letter-spacing: 0;
+}
+
+.num b {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+/* 日期点一下在“12月14日”和“2026年12月14日”之间换 */
+.tap-date {
+  cursor: pointer;
+}
+
+.tap-date:active {
+  opacity: 0.6;
+}
+
+.num small {
+  font-size: 14px;
+  font-weight: 500;
+  margin-left: 1px;
+  letter-spacing: 0;
+}
+
+.past .num,
+.past .title {
+  opacity: 0.4;
+}
+
+/* 添加：列表下面剩下的空间里居中放一个 */
+.add-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 0;
+}
+
+.add-big {
+  min-width: 168px;
+  min-height: 52px;
+  padding: 0 34px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--nt-surface);
+  color: var(--nt-text);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s, background 0.15s;
+}
+
+.add-big:active {
+  transform: scale(0.97);
+  background: var(--nt-surface-container);
+}
+
+/* 详情 */ .bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 12px;
+}
+
+.back {
+  border: 0;
+  background: none;
+  padding: 6px 0;
+  font-size: 14px;
+  color: var(--nt-text-variant);
+  cursor: pointer;
+}
+
+.bar .sub {
+  font-size: 13px;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 0 4px;
+}
+
+.hero h1 {
+  margin: 6px 0 0;
+  font-size: 25px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.big {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 0 2px;
+}
+
+.big .label,
+.big .unit {
+  font-size: 14px;
+  color: var(--nt-text-variant);
+}
+
+.big .num {
+  font-size: 64px;
+  font-weight: 700;
+  letter-spacing: -2px;
+  line-height: 1;
+}
+
+.info {
+  margin-top: 18px;
+  border-radius: 22px;
+  background: var(--nt-surface);
+  overflow: hidden;
+}
+
+.info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  font-size: 15px;
+}
+
+.info-row + .info-row {
+  border-top: 1px solid var(--nt-outline-variant);
+}
+
+.info-row > span:first-child {
+  color: var(--nt-text-variant);
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+/* NextTodo 的 nt-button 画在封闭的 shadow root 里，撑不满一行，所以按钮自己画，颜色用主题变量 */
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 23px;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: opacity 0.15s, background 0.15s;
+}
+
+.btn:active {
+  opacity: 0.8;
+}
+
+.btn.primary {
+  background: var(--nt-primary);
+  color: var(--nt-on-primary);
+}
+
+.btn.tonal {
+  background: var(--nt-group);
+  color: var(--nt-text);
+  box-shadow: inset 0 0 0 1px var(--nt-outline-variant);
+}
+
+.btn.danger {
+  background: var(--nt-group);
+  color: var(--nt-error);
+  box-shadow: inset 0 0 0 1px var(--nt-outline-variant);
+}
+
+.save {
+  margin-top: 6px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 56px 0 24px;
+  color: var(--nt-text-variant);
+  font-size: 14px;
+  text-align: center;
+}
+
+.empty svg {
+  width: 46px;
+  height: 46px;
+  opacity: 0.5;
+}
+
+/* 编辑 */ .form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.field {
+  border-radius: 22px;
+  background: var(--nt-surface);
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 12px 18px;
+  font-size: 15px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--nt-outline-variant);
+}
+
+.row > .label {
+  flex: none;
+  color: var(--nt-text-variant);
+}
+
+.row > .value {
+  flex: 1;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.row input.text {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: 16px;
+  color: var(--nt-text);
+  outline: none;
+}
+
+.row input.emoji {
+  flex: none;
+  width: 3.5em;
+  text-align: right;
+  font-size: 22px;
+}
+
+.row nt-select {
+  min-width: 90px;
+}
+
+.date-button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: 16px;
+  color: var(--nt-text);
+  cursor: pointer;
+}
+
+.hint {
+  padding: 2px 8px 0;
+  font-size: 12px;
+  color: var(--nt-text-variant);
+}
+
+.chips.types {
+  flex-wrap: wrap;
+  overflow: visible;
+}
