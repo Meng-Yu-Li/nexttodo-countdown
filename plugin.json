@@ -10,13 +10,18 @@
   "author": {
     "name": "Meng-Yu-Li"
   },
-  "version": "1.2.3",
-  "api": "1.0",
+  "version": "1.4.0",
+  "api": "1.3",
   "categories": [
     "reminder",
     "view"
   ],
   "icon": "icon.svg",
+  "screenshots": [
+    "screenshots/list.png",
+    "screenshots/detail.png",
+    "screenshots/edit.png"
+  ],
   "screens": [
     "phone",
     "computer"
