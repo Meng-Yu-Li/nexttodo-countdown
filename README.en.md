@@ -10,11 +10,22 @@ Keep track of birthdays, anniversaries, holidays and exams. See how many days ar
 2. Enter a name and tap the date to open the calendar. Choose a Gregorian or Chinese lunar date, including leap months.
 3. Turn on **Every year** to count down to the next birthday or anniversary. Leave it off to count the days since the date once it passes.
 4. For a reminder, turn on **Remind** and choose a time, then save. Tap a date in the list to show or hide the year.
+5. Tap one of the six dates shown in Next to open its details. For a desktop or phone widget, select Countdown in NextTodo’s plugin cards.
+6. Long-press the NextTodo icon or right-click its tray icon and choose **Add countdown**. Select a Gregorian or lunar date and optionally enable yearly repetition or a reminder. With titles visible, tap **Add** on the widget for the same window or a name for details.
+
+This version requires plugin API 1.10 on the NextTodo client and server.
+
+## Settings
+
+- **Enable widget** is on by default. If you turn it off, it stays off after updates. The card counts upcoming events and previews up to four dates. Tap ↻ to refresh.
+- **Show titles** displays names and day counts. Cards sync across devices and can be read by authorized plugins. Turn this off to share only the total.
 
 ## Permissions
 
-- **Notifications** (`notify`): sends a local notification at the time you set on the day of the event if **Remind** is on. Notifications work in the phone and desktop apps, not on the web. Only the next reminder for each event is scheduled, up to 29 days ahead. For dates further away, reopen the plugin within 29 days of the reminder so it can schedule the notification.
+- **Notifications** (`notify`) lets Countdown find and cancel old local notifications to prevent duplicates. NextTodo handles new reminders using your app and device notification settings.
 
 ## FAQ
 
 - **Can I see my records on another device?** Records are kept in the plugin’s own storage and sync with your NextTodo account. Older “progress” entries appear as count-ups.
+- **How do reminders work?** New dates start with reminders off. Enabling one creates a reminder-only task with its title, date and time in a folder managed by Countdown. It stays out of Next and Calendar. Existing reminders transfer automatically. After each yearly event, the background process schedules the next one when it runs again. To stop reminders before uninstalling, turn off **Remind** and save each event.
+- **What happens to leap dates?** A missing lunar leap month falls back to its regular month. A shorter month uses its last day, including February 28 for February 29 in a non-leap year.

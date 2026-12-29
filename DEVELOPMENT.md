@@ -5,31 +5,41 @@
 ## 基本情况
 
 - 类型：功能插件
-- 当前版本：1.4.0
-- 接口版本：api 1.3
+- 本地定版：1.5.2（2026-12-29）
+- 接口版本：api 1.10
 - GitHub 仓库：https://github.com/Meng-Yu-Li/nexttodo-countdown
-- 最新发布包：`..\_发布包\倒计时-1.4.0.zip`
+- 本地正式包：`../_发布包/倒计时-1.5.2.zip`
+- 源码快照：`../_归档/倒计时/倒计时-1.5.2-源码.zip`
 - 插件简介：记录生日、纪念日、节日和考试，支持公历农历与当天提醒。
 
 ## 目录说明
 
 - `plugin.json`：插件清单与扩展点。
-- `index.html`、`panel.html`：主页面和面板页面；脚本、样式已内联。
+- `index.html`、`settings.html`、`background.html`、`panel.html` 是构建入口。
+- `src/` 存放页面、数据逻辑和样式，`cards.css` 是卡片样式，`tests/` 是 Node 测试。
 - `icon.svg`、`screenshots/`：图标与市场截图。
 - `README.md` / `README.en.md`：中英文用户说明。
 
 ## 构建与发布
 
-仓库没有 `package.json`，使用官方 CLI：
+需要 Node.js 22.12 或以上版本。使用锁文件安装的 `@nexttodo/plugin 1.10.0` 构建。最低插件接口为 1.10，支持卡片直达、快捷窗口和 Android 键盘。NextTodo 1.8.1491 已支持插件接口 1.10。若客户端或服务器仅支持插件接口 1.7 至 1.9，沿用兼容包 `../_归档/倒计时/测试包/倒计时-1.5.1.zip`。
 
 ```sh
-npx @nexttodo/plugin@1.7.0 build
-npx @nexttodo/plugin@1.7.0 check dist/plugin.zip --strict
+npm ci
+npm test
+npm run build
+npm run check -- --strict
 ```
 
-更新 `plugin.json` 的 `version` 后提交，打 `vX.Y.Z` 标签推送，由 GitHub Actions 构建 Release；最终 zip 复制到 `_发布包/`。
+本地预览用 `npm run dev`。后续版本先同步更新 `package.json`、锁文件和 `plugin.json` 的版本，把 `dist/plugin.zip` 复制为 `../修改中/倒计时-<版本号>.zip` 供验收。定版时归档旧包，保存正式包与源码快照，并在本地创建带说明的版本标签。推送版本标签会触发 GitHub Actions 构建、检查并发布。
 
-## 注意事项
+## 数据与验证
 
-- 升级时保持已有倒计时数据的存储键和格式兼容。
-- 农历算法、时区和提醒时间改动后需在手机与电脑各验证一遍。
+- 快捷入口 `add` 和主页面共用 `index.html`。当 `nt.context.place` 为 `shortcut` 时，直接打开新建表单。保存后等待卡片与原生提醒同步结束，失败时提示，再关闭窗口。取消时不写入。
+
+- 保留 `e:<id>`。列表、面板、卡片和提醒统一按 `occurrence` 计算。公农历切换同时转换年月日，重复规则保留原始的闰月和月底。
+- `src/reminders.js` 在本插件的 view 文件夹「倒计时 · 当天提醒」中维护只用于 reminders 的事项，以 description 中的事件标记关联。使用 `remind_at` 和 `nt.apply`，只有迁移旧通知用到 `nt.notify.list/cancel`。无读写用户文件夹的权限。
+- 升级测试要覆盖旧的本地提醒、跨年农历、2 月 29 日及停用提醒。view 文件夹在卸载或回退时可能保留，请先关掉测试提醒。
+- 卡片设置键为 `widget:v1`，未设置时默认开启，保留用户已经保存的关闭选择。保存偏好时指定卡片语言，避免中英文设备反复改写。页面接收 data 事件只重读并刷新。后台每分钟、恢复前台和收到卡片事件时重新核对，内容相同则不写。
+- 2026-12-29 在 Android 17、NextTodo 客户端和服务器 1.8.1491 上从 1.5.1 升级到 1.5.2。长按图标和卡片添加都能唤起键盘，新建默认不提醒，取消不写入，保存后自动关闭。首条提醒按时送达，点卡片名称直达另一条记录，关闭其提醒后系统撤销闹钟，到点无通知。旧版通知迁移仅在模拟环境验证。
+- 回归时另查中英文、深浅主题、跨天、同步时保留输入、小组件关闭后的旧按钮和手机桌面缓存。

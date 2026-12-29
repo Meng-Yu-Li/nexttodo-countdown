@@ -1,0 +1,39 @@
+body {
+  margin: 0;
+  color: var(--nt-text);
+  font: var(--nt-font-size)/var(--nt-line-height) var(--nt-font);
+}
+button {
+  font: inherit;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  width: 100%;
+  min-height: 44px;
+  text-align: start;
+  cursor: pointer;
+  padding: 0 6px;
+  border-radius: var(--nt-radius-button);
+}
+button:active {
+  background: var(--nt-press);
+}
+.head,
+.today {
+  color: var(--nt-primary);
+  font-weight: 600;
+}
+span {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

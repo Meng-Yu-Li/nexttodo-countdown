@@ -10,8 +10,8 @@
   "author": {
     "name": "Meng-Yu-Li"
   },
-  "version": "1.4.0",
-  "api": "1.3",
+  "version": "1.5.2",
+  "api": "1.10",
   "categories": [
     "reminder",
     "view"
@@ -44,7 +44,27 @@
     {
       "id": "next",
       "at": "next",
-      "file": "panel.html"
+      "file": "panel.html",
+      "description": {
+        "zh": "预览最近的日子，点一下查看详情",
+        "en": "Preview upcoming dates and open their details"
+      }
+    }
+  ],
+  "cards": {
+    "css": "cards.css"
+  },
+  "background": "background.html",
+  "settings": "settings.html",
+  "shortcuts": [
+    {
+      "id": "add",
+      "title": {
+        "zh": "添加倒计时",
+        "en": "Add countdown"
+      },
+      "icon": "icon.svg",
+      "file": "index.html"
     }
   ]
 }

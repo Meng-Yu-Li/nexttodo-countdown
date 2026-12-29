@@ -1,0 +1,34 @@
+.date {
+  font-size: inherit;
+  color: var(--nt-text-variant);
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.counter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  align-items: baseline;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.counter strong {
+  font-size: clamp(1.35em, 7vw, 2.1em);
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+.counter small {
+  color: var(--nt-text-variant);
+  font-size: 0.85em;
+}
+.today {
+  font-weight: 600;
+  color: var(--nt-primary);
+}
+.big .date {
+  font-size: 0.94em;
+}
+.big strong {
+  font-size: clamp(1.7em, 8vw, 2.6em);
+}
