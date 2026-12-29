@@ -10,7 +10,7 @@
   "author": {
     "name": "Meng-Yu-Li"
   },
-  "version": "1.5.2",
+  "version": "1.5.3",
   "api": "1.10",
   "categories": [
     "reminder",
@@ -46,8 +46,8 @@
       "at": "next",
       "file": "panel.html",
       "description": {
-        "zh": "预览最近的日子，点一下查看详情",
-        "en": "Preview upcoming dates and open their details"
+        "zh": "按列表顺序预览前 6 个日子，点一下查看详情",
+        "en": "Preview the first six dates in list order and tap to see details"
       }
     }
   ],

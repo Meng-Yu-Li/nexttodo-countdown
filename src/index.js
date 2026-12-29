@@ -12,17 +12,21 @@ import {
   occurrence,
   ordered,
   readItems,
+  reorderItems,
   solarFields,
   solarText,
   toSolar,
   validTime,
+  withOrder,
 } from './model.js'
+import { bindSortDrag } from './drag.js'
 import { publish } from './widget.js'
 import { syncReminders } from './reminders.js'
 import {
   app,
   back,
   bindTitle,
+  button,
   chip,
   click,
   commit,
@@ -45,6 +49,7 @@ let filter = 'all'
 let years = 'auto'
 let itemLink = nt.context.item
 let loaded = false
+let clearDrag
 function go(next = { name: 'list' }) {
   back()
   screen = next
@@ -76,8 +81,7 @@ function dateButton(item) {
 }
 
 function list() {
-  const all = ordered(items)
-  const visible = all.filter((r) => filter === 'all' || r.mode === filter)
+  const visible = ordered(items).filter((r) => filter === 'all' || r.mode === filter)
   const filters = [
     ['all', tr('所有', 'All')],
     ['down', tr('倒计时', 'Countdown')],
@@ -99,7 +103,14 @@ function list() {
   </nt-row>`,
     )
     .join('')
-  app.innerHTML = `<div class="chips">${filters.map(([key, text]) => chip(key, text, filter === key)).join('')}</div>
+  const reorder =
+    filter === 'all' && (visible.length > 1 || items.some((item) => Number.isFinite(item.order)))
+      ? button('reorder', tr('调整顺序', 'Reorder'), 'tonal')
+      : ''
+  app.innerHTML = `<div class="list-tools">
+      <div class="chips">${filters.map(([key, text]) => chip(key, text, filter === key)).join('')}</div>
+      ${reorder}
+    </div>
     ${listBody(content, items.length ? tr('这一栏还没有', 'Nothing here yet') : tr('还没有记下的日子', 'No dates yet'))}`
   click('nt-chip', (el) => {
     filter = el.dataset.value
@@ -111,7 +122,99 @@ function list() {
     toggleYear(visible.find((r) => r.event.id === el.dataset.date))
   })
   click('#add', () => edit())
+  click('#reorder', () => go({ name: 'sort', ids: null }))
 }
+
+async function finishSorting(ids) {
+  if (!ids) return go()
+  let wrote
+  await commit(
+    async () => {
+      wrote = await reorderItems(ids)
+    },
+    async () => {
+      await refresh()
+      go()
+      if (!wrote) return nt.ui.toast(tr('顺序没有变化', 'Order unchanged'))
+      try {
+        await publish()
+      } catch {
+        return nt.ui.toast(tr('已保存，卡片稍后刷新', 'Saved. Widget will refresh later.'))
+      }
+      await nt.ui.toast(
+        ids.length ? tr('顺序已保存', 'Order saved') : tr('已恢复按日期排序', 'Sorted by date'),
+      )
+    },
+  )
+}
+
+function sortList(draft) {
+  back(tr('调整顺序', 'Reorder'), () => go())
+  // null follows the saved order. An empty draft previews automatic date sorting.
+  const rows = ordered(draft.ids === null ? items : withOrder(items, draft.ids))
+  const manual =
+    draft.ids === null ? items.some((item) => Number.isFinite(item.order)) : draft.ids.length
+  const content = rows
+    .map(
+      (item, i) => `<nt-row class="sortable-row" data-sort-id="${escape(item.event.id)}">
+        <span class="sort-name"><span class="drag-handle" aria-hidden="true">≡</span>
+          <span class="title">${escape(item.event.title)}</span></span>
+        <span slot="sub" class="sort-date">${label(item)}</span>
+        <span slot="end" class="order-actions">
+          <button class="square order-button" data-move="-1" ${i === 0 ? 'disabled' : ''} aria-label="${tr('上移', 'Move up')} · ${escape(item.event.title)}">↑</button>
+          <button class="square order-button" data-move="1" ${i === rows.length - 1 ? 'disabled' : ''} aria-label="${tr('下移', 'Move down')} · ${escape(item.event.title)}">↓</button>
+        </span>
+      </nt-row>`,
+    )
+    .join('')
+  app.innerHTML = `<div class="sort-bar">
+      ${button('cancel', tr('取消', 'Cancel'), 'text')}
+      ${manual ? button('by-date', tr('按日期排序', 'Sort by date'), 'text') : ''}
+      ${button('reorder', tr('完成排序', 'Done'), 'tonal')}
+    </div>
+    <div class="hint">${
+      draft.ids?.length === 0
+        ? tr(
+            '已按日期排列，点「完成排序」恢复自动排序。',
+            'Tap Done to return to automatic date sorting.',
+          )
+        : tr(
+            '长按日子拖动，或点右侧箭头调整顺序。',
+            'Press and hold to drag, or use the arrows to reorder.',
+          )
+    }</div>
+    <nt-card>${content}</nt-card>`
+
+  function move(from, to, direction) {
+    if (from === to || to < 0 || to >= rows.length) return
+    const ids = rows.map((r) => r.event.id)
+    const [moved] = ids.splice(from, 1)
+    ids.splice(to, 0, moved)
+    draft.ids = ids
+    draw()
+    const row = app.querySelectorAll('[data-sort-id]')[to]
+    if (direction) {
+      const next =
+        row.querySelector(`[data-move="${direction}"]:enabled`) || row.querySelector(':enabled')
+      next?.focus({ preventScroll: true })
+    }
+    row.scrollIntoView({ block: 'nearest' })
+  }
+  click('#cancel', () => go())
+  click('#by-date', () => {
+    draft.ids = []
+    draw()
+    window.scrollTo(0, 0)
+  })
+  click('#reorder', () => finishSorting(draft.ids))
+  click('[data-move]', (el) => {
+    const id = el.closest('[data-sort-id]').dataset.sortId
+    const from = rows.findIndex((r) => r.event.id === id)
+    move(from, from + Number(el.dataset.move), el.dataset.move)
+  })
+  clearDrag = bindSortDrag(find('nt-card'), move)
+}
+
 async function changed(next) {
   if (!shortcut) {
     await refresh()
@@ -236,6 +339,8 @@ async function save(draft, initial) {
               'This date changed elsewhere. Return to details and edit again.',
             ),
           )
+        // A rank derived from the list preference doesn't belong in the event.
+        updated.order = latest.order
       }
       await nt.storage.set('e:' + updated.id, plain(updated))
     },
@@ -300,7 +405,10 @@ function form({ draft, initial }) {
   })
 }
 function draw() {
+  clearDrag?.()
+  clearDrag = null
   if (screen.name === 'edit') return form(screen)
+  if (screen.name === 'sort') return sortList(screen)
   if (screen.name === 'list') return list()
   const event = items.find((r) => r.id === screen.id)
   if (event) show(event)

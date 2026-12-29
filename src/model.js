@@ -64,7 +64,9 @@ export function toSolar(event, year = event.year) {
 }
 export function normalize(record, id) {
   if (!record || !id || typeof record.title !== 'string' || !record.title.trim()) return null
-  const e = { ...record, id }
+  const { order: rawOrder, ...rest } = record
+  const e = { ...rest, id }
+  if (Number.isFinite(rawOrder)) e.order = Math.max(0, Math.floor(rawOrder))
   if (e.counting === 'progress' && !e.year) {
     const start = new Date(Number(e.created) || Date.now())
     Object.assign(e, solarFields(today(start)))
@@ -92,7 +94,47 @@ export function normalize(record, id) {
   if (e.counting === 'progress') e.counting = 'up'
   return e
 }
-export const readItems = () => readAll('e:', normalize)
+// Keep the ordering preference independent of edits to individual dates.
+const ORDER = 'order:v1'
+
+export function withOrder(items, ids) {
+  if (!ids.length) return items.map(({ order, ...item }) => item)
+  const remaining = new Map(items.map((item) => [item.id, item]))
+  const sequence = []
+  for (const id of ids) {
+    const item = remaining.get(id)
+    if (item) {
+      sequence.push(item)
+      remaining.delete(id)
+    }
+  }
+  // New dates, including ones created offline or from a shortcut, stay at the end.
+  const added = [...remaining.values()].sort(
+    (a, b) => (a.created || 0) - (b.created || 0) || a.id.localeCompare(b.id),
+  )
+  return sequence.concat(added).map((item, order) => ({ ...item, order }))
+}
+
+export async function readItems() {
+  const [items, ids] = await Promise.all([readAll('e:', normalize), nt.storage.get(ORDER)])
+  return Array.isArray(ids) ? withOrder(items, ids) : items
+}
+
+export async function reorderItems(ids) {
+  const current = await readItems()
+  const manual = current.some((item) => Number.isFinite(item.order))
+  if (!ids.length) {
+    if (!manual) return false
+    await nt.storage.set(ORDER, [])
+    return true
+  }
+  const sequence = withOrder(current, ids).map((item) => item.id)
+  const previous = ordered(current)
+  if (sequence.every((id, i) => id === previous[i].event.id)) return false
+  await nt.storage.set(ORDER, sequence)
+  return true
+}
+
 export function newItem() {
   return {
     id: nt.id(),
@@ -128,6 +170,7 @@ export function ordered(items, day = today()) {
     .map((e) => occurrence(e, day, year))
     .sort(
       (a, b) =>
+        (a.event.order ?? Number.MAX_SAFE_INTEGER) - (b.event.order ?? Number.MAX_SAFE_INTEGER) ||
         Number(a.delta < 0) - Number(b.delta < 0) ||
         a.delta - b.delta ||
         a.event.title.localeCompare(b.event.title, 'zh') ||

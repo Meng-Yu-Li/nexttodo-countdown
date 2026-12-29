@@ -9,12 +9,15 @@ import {
   normalize,
   ordered,
   occurrence,
+  readItems,
+  reorderItems,
   summary,
   distance,
 } from '../src/model.js'
 import { CARD, makeCard, publish, SETTINGS } from '../src/widget.js'
 import { planReminders, syncReminders } from '../src/reminders.js'
 import { today } from '../src/common.js'
+import { dropIndex } from '../src/drag.js'
 
 test('widget defaults on and respects saved visibility and disabled settings', async () => {
   let saved, card
@@ -83,6 +86,109 @@ test('yesterday, today and upcoming are consistent on every surface', () => {
   assert.match(card.html, /已经 1 天/)
   assert.doesNotMatch(makeCard(events, { lang: 'en', titles: false }, day).text, /考试/)
 })
+
+function mockStorage(records) {
+  const data = new Map(records.map((item) => ['e:' + item.id, item]))
+  const writes = []
+  globalThis.nt = {
+    storage: {
+      keys: async () => [...data.keys()],
+      get: async (key) => structuredClone(data.get(key)),
+      set: async (key, value) => {
+        writes.push(key)
+        data.set(key, structuredClone(value))
+      },
+    },
+  }
+  return { data, writes }
+}
+
+const idsFor = (items, day) => ordered(items, day).map((row) => row.event.id)
+
+test('dragging back after auto-scroll uses current row positions and allows either end', () => {
+  let scroll = 0
+  const rows = Array.from({ length: 12 }, (_, i) => ({
+    getBoundingClientRect: () => ({ top: i * 60 - scroll, height: 60 }),
+  }))
+  assert.equal(dropIndex(rows, 5, 330), 5)
+  assert.equal(dropIndex(rows, 5, 10), 0)
+  assert.equal(dropIndex(rows, 5, 710), 11)
+  scroll = 240
+  assert.equal(dropIndex(rows, 5, 240), 7)
+})
+
+test('custom order survives reloads and midnight, with new dates appended in creation order', async () => {
+  const first = { ...base, order: 0 }
+  const second = { ...base, id: 'two', title: '生日', day: 28, order: 1 }
+  const { data, writes } = mockStorage([first, second])
+  const day = '2026-12-28'
+  assert.deepEqual(idsFor(await readItems(), day), ['one', 'two'])
+  assert.equal(await reorderItems(['two', 'one']), true)
+  assert.deepEqual(writes, ['order:v1'])
+  assert.deepEqual(idsFor(await readItems(), day), ['two', 'one'])
+  assert.equal(await reorderItems(['two', 'one']), false)
+
+  data.set('e:four', { ...base, id: 'four', title: '新年', created: 200, day: 30 })
+  data.set('e:three', { ...base, id: 'three', title: '旅行', created: 100, day: 31 })
+  const rows = await readItems()
+  const expected = ['two', 'one', 'three', 'four']
+  assert.deepEqual(idsFor(rows, '2026-12-29'), expected)
+  assert.deepEqual(
+    summary(rows, '2026-12-29', true).rows.map((row) => row.id),
+    expected,
+  )
+  const card = makeCard(rows, { lang: 'zh', titles: true }, '2026-12-29')
+  assert.match(card.text, /生日.*\n考试.*\n旅行.*\n新年/)
+  assert.equal(card.value, '2')
+  assert.equal(writes.length, 1)
+
+  assert.equal(await reorderItems([]), true)
+  assert.deepEqual(idsFor(await readItems(), day), ['two', 'four', 'three', 'one'])
+  assert.equal(await reorderItems([]), false)
+  assert.deepEqual(data.get('e:one'), first)
+  assert.deepEqual(data.get('e:two'), second)
+})
+
+test('one write for a long list, ignoring removed and duplicate IDs without replacing synced edits', async () => {
+  const records = Array.from({ length: 120 }, (_, n) => ({
+    ...base,
+    id: String(n),
+    title: String(n).padStart(3, '0'),
+    created: n,
+  }))
+  const { data, writes } = mockStorage(records)
+  const ids = idsFor(await readItems())
+  assert.equal(await reorderItems(ids), false)
+  assert.deepEqual(writes, [])
+  data.delete('e:10')
+  data.set('e:5', { ...records[5], title: '已同步', time: '15:28' })
+  data.set('e:extra', { ...base, id: 'extra', created: 130 })
+  const requested = ids.reverse()
+  await reorderItems(['removed', ...requested, '1'])
+  assert.deepEqual(writes, ['order:v1'])
+  const expected = [...requested.filter((id) => id !== '10'), 'extra']
+  assert.deepEqual(idsFor(await readItems()), expected)
+  assert.equal(data.get('e:5').title, '已同步')
+  assert.equal(data.get('e:5').time, '15:28')
+  assert.equal(data.has('e:10'), false)
+  data.delete('e:100')
+  assert.deepEqual(
+    idsFor(await readItems()),
+    expected.filter((id) => id !== '100'),
+  )
+})
+
+test('a failed order write keeps the saved sequence and dates intact', async () => {
+  const { data } = mockStorage([base, { ...base, id: 'two', day: 28 }])
+  const before = idsFor(await readItems())
+  nt.storage.set = async () => {
+    throw Error('offline')
+  }
+  await assert.rejects(reorderItems([...before].reverse()), /offline/)
+  assert.deepEqual(idsFor(await readItems()), before)
+  assert.equal(data.size, 2)
+})
+
 test('round trip across lunar New Year and leap months', () => {
   for (const date of [
     '2025-07-25',
